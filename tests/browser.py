@@ -1,9 +1,30 @@
 """Optional browser smoke tests. Start WinterWander before running this script."""
 import os
+import re
 import shutil
 from playwright.sync_api import expect, sync_playwright
 
 base=os.environ.get('APP_URL','http://localhost:3000')
+
+def verify_result_photos(page):
+    photos=page.locator('.result-photo img')
+    expect(photos).to_have_count(14)
+    problems=photos.evaluate_all("""async images => {
+        const seen = new Set()
+        const failed = []
+        for (const image of images) {
+            const name = image.closest('article').querySelector('h3').textContent
+            try {
+                await image.decode()
+                if (!image.naturalWidth || !image.naturalHeight || seen.has(image.currentSrc)) failed.push(name)
+                seen.add(image.currentSrc)
+            } catch {
+                failed.push(name)
+            }
+        }
+        return failed
+    }""")
+    assert not problems, f'Missing or duplicate destination photos: {problems}'
 
 def check(browser,width,height):
     errors=[]
@@ -70,12 +91,19 @@ def check(browser,width,height):
     button('Beach 5 of 5').click()
     click('With kids')
     snap('prefs')
+    # Reproduce a connection that stops serving images after the homepage.
+    page.route('**/images/*', lambda route: route.abort())
     click('Find matches')
     expect(page.locator('.banner h2')).to_have_text('Holiday with friends')
     expect(page.locator('.banner')).to_contain_text('15 travellers')
     expect(page.locator('.banner')).to_contain_text('22 days')
     expect(page.locator('.conflict')).to_contain_text('One shared profile')
+    verify_result_photos(page)
+    page.get_by_label('Sort destinations').select_option('cost')
+    verify_result_photos(page)
     click('View match')
+    expect(page.locator('.detail-img')).to_have_css('background-image', re.compile('data:image/webp'))
+    page.unroute('**/images/*')
     page.locator('.place .modal-actions .btn').click()
     click('Next days')
     expect(page.locator('.itinerary')).to_contain_text('Day 22')
@@ -113,12 +141,14 @@ def check(browser,width,height):
     close()
     page.reload()
     expect(page.locator('.chosen')).to_contain_text('Udaipur')
+    verify_result_photos(page)
     button('Share trip').click()
     click('Create link')
     link=page.get_by_label('Trip link').input_value()
     guest=browser.new_page()
     guest.goto(link)
     expect(guest.locator('.chosen')).to_contain_text('Udaipur')
+    verify_result_photos(guest)
     guest.close()
     close()
     if width<=930:button('Open navigation').click()

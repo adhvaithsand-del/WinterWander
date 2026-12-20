@@ -2,7 +2,8 @@ import { Snowman } from './Snowman'
 import React, { useState, useEffect, useRef, useMemo } from 'react'
 import { Send, Undo2, ArrowRight, Link } from 'lucide-react'
 import { rank } from './engine'
-import { byId, photo, money } from './data'
+import { byId, money } from './data'
+import { photo } from './photos'
 
 export function TripMate({ trip, open, close, commit, demo, recent, initial }) {
   const [log, set] = useState([])

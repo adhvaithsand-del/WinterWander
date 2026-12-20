@@ -21,7 +21,8 @@ import {
   CloudSun,
 } from 'lucide-react'
 import { MotionConfig } from 'motion/react'
-import { byId, photo, places, startTrip, months, money, dayLabel } from './data'
+import { byId, places, startTrip, months, money, dayLabel } from './data'
+import { photo, backdrop } from './photos'
 import { rank, forecast, itinerary } from './engine'
 import { Planner } from './Planner'
 import { Results, Breakdown, ScoreGuide } from './Results'
@@ -104,7 +105,7 @@ function Hero({ open, demo }) {
         <div
           key={id}
           className={'scene ' + (i === index ? 'active' : '')}
-          style={{ backgroundImage: 'url(' + photo(id) + ')' }}
+          style={{ backgroundImage: backdrop(id) }}
         />
       ))}
       {index === 0 && (
@@ -377,7 +378,7 @@ function Details({ id, open, trip, commit, saved, toggle }) {
     <>
       <div
         className="detail-img"
-        style={{ backgroundImage: 'linear-gradient(transparent,#001829a3),url(' + photo(id) + ')' }}
+        style={{ backgroundImage: 'linear-gradient(transparent,#001829a3),' + backdrop(id) }}
       >
         <Save {...{ id, saved, toggle }} />
         <div>

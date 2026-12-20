@@ -17,7 +17,8 @@ import {
   Share2,
   Snowflake,
 } from 'lucide-react'
-import { photo, months, colors, money, byId, dayLabel } from './data'
+import { months, colors, money, byId, dayLabel } from './data'
+import { photo, backdrop } from './photos'
 import { rank, config, conflicts } from './engine'
 
 const labels = {
@@ -255,7 +256,7 @@ export function Results({ trip, open, Save, saved, toggle }) {
       : [...ranked].sort((a, b) => (sort === 'cost' ? a.cost - b.cost : b.worst - a.worst))
   return (
     <section className="results">
-      <div className="banner">
+      <div className="banner" style={{ '--landscape': backdrop('kashmir') }}>
         <div className="wrap">
           <div className="row">
             <h2>{trip.name}</h2>

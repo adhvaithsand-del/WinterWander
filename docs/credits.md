@@ -16,3 +16,15 @@ The opening panorama is an AI-generated illustration of a winter in Kashmir. The
 - Ooty by [mugi jo](https://unsplash.com/@mugijo) on [Unsplash](https://unsplash.com/photos/6qUltw7SjzM)
 - Pondicherry by [Krishnaja](https://unsplash.com/@krishnaja) on [Unsplash](https://unsplash.com/photos/UnQNMxQaqR0)
 - Rishikesh by [Travel With Enfield](https://unsplash.com/@travelwithenfield) on [Unsplash](https://unsplash.com/photos/mxoH7NtRJA8)
+
+## Updating photos
+
+Keep the original WebP files in `public/images` and their smaller copies in `src/thumbs`, using the destination ID as the filename. Vite bundles the smaller copies with the app so cards work even if later image requests fail. The large views display the same copy until the full-resolution image loads.
+
+To refresh the small copies with ImageMagick, run this from the project root.
+
+```sh
+for file in public/images/*.webp; do
+  convert "$file" -resize '544x640>' -strip -quality 72 "src/thumbs/${file##*/}"
+done
+```

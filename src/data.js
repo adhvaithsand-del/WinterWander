@@ -38,7 +38,6 @@ export const origins = {
   Vadodara: [22.3, 73.2],
 }
 export const months = { 12: 'December', '01': 'January', '02': 'February' }
-export const photo = (id) => '/images/' + id + '.webp'
 export const money = (n) => '₹' + Number(n).toLocaleString('en-IN')
 export const dayLabel = (n) => n + (n === 1 ? ' day' : ' days')
 export const colors = [
