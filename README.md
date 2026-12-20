@@ -64,3 +64,7 @@ npm run package:aws
 The first runs scoring, language, HTTP validation and mocked AWS adapter tests. The second builds the deployment and exercises the Lambda handler with local API Gateway events.
 
 For the optional browser suite, run the app and install Python Playwright and Chromium. Then run `python3 tests/browser.py`. It checks the complete planning, discovery, ranking, TripMate, choice, sharing and deletion flows at four viewport sizes. Set APP_URL to target a different test instance.
+
+## Reproduce the AWS demo
+
+Run `python3 scripts/check-weather.py` with curl and internet access to compare Udaipur’s December readings from Amazon S3 with the data used by the scoring engine. Run `npm run package:aws` to build the Lambda package and test it locally with API Gateway events. Neither command deploys infrastructure.

@@ -7,3 +7,5 @@ dist/
 data/
 .DS_Store
 deploy/
+
+__pycache__/

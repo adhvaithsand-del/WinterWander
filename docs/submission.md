@@ -21,3 +21,7 @@ Rishikesh leads with 88/100. Tell TripMate that Dad wants temperatures of at lea
 ## AWS
 
 The working demo uses a snapshot of NOAA weather observations downloaded from the AWS Open Data Registry on Amazon S3. Udaipur’s December low comes from 91 daily records. Destinations with sparse data use seasonal estimates. The comparison feature draws on 47 international reference locations. The demo uses local language rules for TripMate. The included AWS SAM deployment connects HTTP API Gateway, Lambda, DynamoDB and optional Amazon Bedrock for broader conversational support.
+
+## Tools and credits
+
+We used OpenAI Codex (ChatGPT) for coding, debugging, tests and documentation, and OpenAI image generation for the Kashmir panorama. The [photo credits](credits.md) and [data guide](architecture.md) list image sources and datasets. The demo uses the Piper Lessac voice for narration.
