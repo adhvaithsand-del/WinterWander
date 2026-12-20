@@ -40,6 +40,7 @@ export const origins = {
 export const months = { 12: 'December', '01': 'January', '02': 'February' }
 export const photo = (id) => '/images/' + id + '.webp'
 export const money = (n) => '₹' + Number(n).toLocaleString('en-IN')
+export const dayLabel = (n) => n + (n === 1 ? ' day' : ' days')
 export const colors = [
   '#397795',
   '#91709a',
@@ -64,37 +65,44 @@ export const member = (name, ratings = {}, extra = {}) => ({
   ...extra,
 })
 export function startTrip(demo = false) {
+  if (!demo)
+    return {
+      id: crypto.randomUUID(),
+      name: '',
+      origin: '',
+      month: '',
+      days: '',
+      budget: '',
+      count: '',
+      mode: '',
+      chosen: null,
+      members: [],
+    }
   return {
     id: crypto.randomUUID(),
-    name: demo ? 'Family winter break' : 'Winter getaway',
+    name: 'Family winter break',
     origin: 'Delhi',
     month: '12',
     days: 4,
     budget: 20000,
-    count: demo ? 5 : 3,
+    count: 5,
     mode: 'individual',
     chosen: null,
-    members: demo
-      ? [
-          member(
-            'Rahul',
-            { Snow: 5, Mountains: 5, Adventure: 5, Nature: 4, Food: 4 },
-            { weather: 'Cold' },
-          ),
-          member('Ananya', { Snow: 4, Mountains: 4, Nature: 5, Shopping: 4, Food: 5 }),
-          member('Mum', { Culture: 5, Food: 5, Relaxation: 5, Nature: 4 }, { quiet: true }),
-          member(
-            'Dad',
-            { Snow: 1, Food: 5, Culture: 5, Shopping: 4, Relaxation: 4 },
-            { hours: 6, budget: 17000 },
-          ),
-          member(
-            'Grandma',
-            { Snow: 1, Relaxation: 5, Nature: 4, Culture: 4 },
-            { senior: true, accessible: true, weather: 'Mild' },
-          ),
-        ]
-      : [member('You'), member('Traveller 2'), member('Traveller 3')],
+    members: [
+      member('Rahul', { Snow: 5, Mountains: 5, Adventure: 5, Nature: 4, Food: 4 }, { weather: 'Cold' }),
+      member('Ananya', { Snow: 4, Mountains: 4, Nature: 5, Shopping: 4, Food: 5 }),
+      member('Mum', { Culture: 5, Food: 5, Relaxation: 5, Nature: 4 }, { quiet: true }),
+      member(
+        'Dad',
+        { Snow: 1, Food: 5, Culture: 5, Shopping: 4, Relaxation: 4 },
+        { hours: 6, budget: 17000 },
+      ),
+      member(
+        'Grandma',
+        { Snow: 1, Relaxation: 5, Nature: 4, Culture: 4 },
+        { senior: true, accessible: true, weather: 'Mild' },
+      ),
+    ],
   }
 }
 

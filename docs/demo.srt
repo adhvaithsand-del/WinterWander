@@ -104,19 +104,18 @@ It's within budget, but Rahul still misses
 the snow.
 
 23
-00:01:16,706 --> 00:01:20,345
-That 10°C low comes from 91 days of
-December observations.
+00:01:16,350 --> 00:01:18,679
+What if someone wants a trip like Bali?
 
 24
-00:01:20,365 --> 00:01:23,436
-WinterWander uses historical weather
-records from
+00:01:18,699 --> 00:01:21,810
+TripMate compares winter temperatures and
+activities
 
 25
-00:01:23,456 --> 00:01:26,780
-Amazon S3, and labels estimates when data
-is missing.
+00:01:21,830 --> 00:01:25,484
+to suggest similar places in India, like
+Goa and Pondicherry.
 
 26
 00:01:27,610 --> 00:01:30,174
@@ -131,4 +130,3 @@ the trip.
 00:01:34,128 --> 00:01:37,759
 That's WinterWander. Find the winter trip
 everyone can agree on.
-

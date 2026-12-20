@@ -28,9 +28,13 @@ Open [localhost on port 3000](http://localhost:3000). For hot reload, use `npm r
 
 ![Group Conflict and ranked matches](docs/results.jpg)
 
+## TripMate
+
+Ask TripMate from the homepage or inside a trip. Try “Somewhere like Bali”, then “Which is cheaper?” or “Which is warmer?”. A comparison uses seasonal data for 47 overseas reference locations, plus travel themes and group fit. Only Indian destinations can be recommended or chosen. Questions about international alternatives leave the current plan untouched. The [data guide](docs/architecture.md) explains how temperatures and travel themes are compared.
+
 ## How consensus works
 
-A trip has one shared preference profile or up to eight individual profiles. Each profile has ten interest ratings, preferred weather, optional temperature minimum, budget, travel time, accessibility, age-related needs and crowd preferences. Neutral interests do not count as dislikes. Differences of at least three points are highlighted, with the highest variance first. Every destination is scored by the same deterministic [engine](src/engine.js).
+New trips start blank. Enter positive whole numbers for travellers and days. There is no preset upper limit on either field. Choose one shared preference profile or a separate profile for each traveller. For longer trips the daily plan is split into pages of 20 days. Each profile has ten interest ratings, preferred weather, optional temperature minimum, budget, travel time, accessibility, age-related needs and crowd preferences. Neutral interests do not count as dislikes. Differences of at least three points are highlighted, with the highest variance first. Every destination is scored by the same deterministic [engine](src/engine.js).
 
 | Component | Group weight |
 | --- | ---: |
@@ -44,7 +48,7 @@ The score loses another 0.38 points for every point the minimum fit falls below 
 
 ## AWS and data
 
-- The included climate data comes from NOAA observations hosted on Amazon S3. The snapshot keeps ranking fast and reproducible offline. Missing observations use labelled estimates.
+- The included climate data comes from NOAA observations hosted on Amazon S3. The snapshot keeps ranking fast and reproducible offline. Missing observations use seasonal estimates.
 - TripMate uses a local rules engine by default. An optional Amazon Bedrock Converse integration supports broader language requests. Model edits pass schema validation before the engine reranks.
 - A single AWS SAM template deploys the site and API to Lambda behind API Gateway, with DynamoDB for expiring snapshots. Local sharing uses files under the ignored data directory. Trips and favourites stay in the browser until shared.
 

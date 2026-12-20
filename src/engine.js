@@ -71,7 +71,11 @@ function memberFit(m, t, p) {
     interests: interestsFit,
     weather: tooCold ? 0 : weather,
     budget: limit(100 - (240 * over) / cap),
-    travel: limit(100 - 12 * Math.max(0, p.hours - m.hours) - Math.max(0, 2 * p.hours - t.days * 4) * 2),
+    travel: limit(
+      100 -
+        12 * Math.max(0, p.hours - (m.hours ?? Infinity)) -
+        Math.max(0, 2 * p.hours - t.days * 4) * 2,
+    ),
     access: needs.length ? avg(needs) : 100,
   }
   const drawbacks = [
@@ -79,7 +83,7 @@ function memberFit(m, t, p) {
     over > 0 && money(over) + ' over budget',
     m.accessible && p.access < 70 && 'limited step-free access',
     m.senior && p.senior < 65 && 'difficult terrain',
-    p.hours > m.hours && 'a long journey',
+    m.hours != null && p.hours > m.hours && 'a long journey',
     m.quiet && p.crowds >= 60 && 'busy areas',
     weather < 55 && !tooCold && (p.mean > weatherScale[m.weather] ? 'warmer days' : 'colder days'),
     ...likes.map(
@@ -153,26 +157,27 @@ export function rank(t) {
 }
 export function conflicts(t) {
   const fields = [...interests, 'Weather', 'Budget', 'Travel time', 'Crowds']
+  const maxBudget = t.members.reduce((v, m) => Math.max(v, m.budget ?? t.budget), 0)
   const ratings = t.members.map((m) => ({
     ...m.ratings,
     Weather: { Cold: 1, Any: 3, Mild: 3, Warm: 5 }[m.weather],
-    Budget: Math.min(
-      5,
-      Math.round((5 * (m.budget ?? t.budget)) / Math.max(...t.members.map((x) => x.budget ?? t.budget))),
-    ),
-    'Travel time': Math.max(1, Math.min(5, Math.round(m.hours / 3))),
+    Budget: Math.min(5, Math.round((5 * (m.budget ?? t.budget)) / maxBudget)),
+    'Travel time': Math.max(1, Math.min(5, Math.round((m.hours ?? 15) / 3))),
     Crowds: m.quiet ? 1 : 3,
   }))
   return fields
     .map((k) => {
       const values = ratings.map((r) => r[k])
-      const variance = avg(values.map((v) => (v - avg(values)) ** 2))
+      const mean = avg(values)
+      const variance = avg(values.map((v) => (v - mean) ** 2))
       return { k, values, variance, spread: Math.max(...values) - Math.min(...values) }
     })
     .filter((f) => f.spread >= config.conflictSpread)
     .sort((a, b) => b.variance - a.variance)
 }
-export function itinerary(p, count) {
+export function itinerary(p, count, offset = 0, size = count) {
+  if (count === 1)
+    return ['Day 1 · Start at ' + p.stops[0] + ', then make time for ' + p.stops[1] + ' before leaving.']
   if (p.id === 'udaipur' && count <= 6) {
     const stops = [
       'Arrive and watch the sunset over Lake Pichola.',
@@ -184,25 +189,31 @@ export function itinerary(p, count) {
     ]
     return [...stops.slice(0, count - 1), stops.at(-1)].map((stop, i) => 'Day ' + (i + 1) + ' · ' + stop)
   }
-  const extras = [
-    'a slow breakfast and a local market',
-    'a regional cooking class',
-    'a quiet afternoon of photography',
-    'a return to your favourite spot',
+  const ideas = [
+    'Browse a local market and put together a picnic.',
+    'Pick a favourite dish from the trip and try a cooking class.',
+    'Take a rest day with a late breakfast and an evening walk.',
+    'Spend a morning photographing the landscape.',
+    'Visit a craft workshop and meet a local maker.',
+    'Follow a local guide through a neighbourhood you haven’t seen.',
+    'Take a day trip chosen by the group over breakfast.',
+    'Plan a food walk with two stops for local specialities.',
+    'Leave this day open for weather changes and spontaneous plans.',
+    'Revisit the group’s favourite spot at a different time of day.',
   ]
-  return [...p.stops, ...extras]
-    .slice(0, count)
-    .map(
-      (stop, i) =>
-        'Day ' +
-        (i + 1) +
-        ' · ' +
-        (i === 0
-          ? 'Settle in, then explore '
-          : i === count - 1
-            ? 'Before leaving, make time for '
-            : 'Enjoy ') +
-        stop +
-        '.',
-    )
+  const stops = p.stops.map((s) => s.replace(/^(A|An|The) /, (x) => x.toLowerCase()))
+  const interval = stops.length + ideas.length
+  return Array.from({ length: Math.min(size, count - offset) }, (_, n) => {
+    const i = offset + n
+    const slot = i % interval
+    const activity =
+      i === 0
+        ? 'Settle in, then explore ' + stops[0] + '.'
+        : i === count - 1
+          ? 'Before leaving, make time for ' + (stops[slot] ?? 'a relaxed breakfast in ' + p.name) + '.'
+          : slot >= stops.length
+            ? ideas[slot - stops.length]
+            : (i < interval ? 'Enjoy ' : 'Return for a quieter visit to ') + stops[slot] + '.'
+    return 'Day ' + (i + 1) + ' · ' + activity
+  })
 }

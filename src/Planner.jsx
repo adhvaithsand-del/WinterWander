@@ -2,31 +2,43 @@ import React, { useState, useRef } from 'react'
 import { ArrowLeft, ArrowRight, Minus, Plus, Check, Users, UserRound } from 'lucide-react'
 import { origins, interests, months, colors, member, startTrip, money } from './data'
 
-function Stepper({ text, n, min, max, change }) {
+function Stepper({ text, n, change }) {
   return (
     <div>
-      <span className="label">{text}</span>
+      <label htmlFor={text}>{text}</label>
       <div className="stepper">
         <button
           type="button"
           aria-label={'Fewer ' + text}
-          disabled={n <= min}
+          disabled={!n || n <= 1}
           onClick={() => change(n - 1)}
         >
           <Minus size={17} />
         </button>
-        <b>{n}</b>
+        <input
+          id={text}
+          required
+          type="number"
+          min="1"
+          step="1"
+          inputMode="numeric"
+          value={n}
+          placeholder="Enter number"
+          onChange={(e) => change(e.target.value === '' ? '' : Number(e.target.value))}
+        />
         <button
           type="button"
-          disabled={n >= max}
           aria-label={'More ' + text}
-          onClick={() => change(n + 1)}
+          onClick={() => change(Math.max(1, Number(n) + 1))}
         >
           <Plus size={17} />
         </button>
       </div>
     </div>
   )
+}
+function blankProfile(shared) {
+  return { ...member(shared ? 'Your group' : ''), ratings: {}, weather: '', hours: null }
 }
 function Ratings({ person, patch }) {
   return (
@@ -44,7 +56,11 @@ function Ratings({ person, patch }) {
                 <button
                   type="button"
                   key={n}
-                  onClick={() => patch({ ratings: { ...person.ratings, [k]: n } })}
+                  onClick={() =>
+                    patch({
+                      ratings: { ...person.ratings, [k]: person.ratings[k] === n ? undefined : n },
+                    })
+                  }
                   aria-pressed={person.ratings[k] === n}
                   aria-label={k + ' ' + n + ' of 5'}
                 >
@@ -58,8 +74,7 @@ function Ratings({ person, patch }) {
     </div>
   )
 }
-function Profile({ t, index, patch }) {
-  const m = t.members[index]
+function Profile({ t, person: m, patch }) {
   return (
     <>
       <div className="fields">
@@ -70,6 +85,7 @@ function Profile({ t, index, patch }) {
               value={m.name}
               maxLength={24}
               required
+              pattern=".*\S.*"
               placeholder="Traveller name"
               onChange={(e) => patch({ name: e.target.value })}
             />
@@ -77,16 +93,22 @@ function Profile({ t, index, patch }) {
         )}
         <label>
           Preferred weather
-          <select value={m.weather} onChange={(e) => patch({ weather: e.target.value })}>
-            {['Any', 'Cold', 'Mild', 'Warm'].map((w) => (
+          <select
+            value={m.weather === 'Any' ? '' : m.weather}
+            onChange={(e) => patch({ weather: e.target.value })}
+          >
+            <option value="">No preference</option>
+            {['Cold', 'Mild', 'Warm'].map((w) => (
               <option key={w}>{w}</option>
             ))}
           </select>
         </label>
         <label>
           Travel time each way
-          <select value={m.hours} onChange={(e) => patch({ hours: +e.target.value })}>
+          <select value={m.hours ?? ''} onChange={(e) => patch({ hours: +e.target.value || null })}>
+            <option value="">No limit</option>
             {[...new Set([3, 4, 6, 8, 10, 12, 16, m.hours])]
+              .filter(Boolean)
               .sort((a, b) => a - b)
               .map((h) => (
                 <option key={h} value={h}>
@@ -151,50 +173,70 @@ export function Planner({ initial, finish, close }) {
   const [t, set] = useState(() => initial ?? startTrip())
   const [prefs, show] = useState(false),
     [index, select] = useState(0)
-  const form = useRef(),
-    cache = useRef({})
+  const form = useRef()
+  const [modeError, setModeError] = useState(false)
+  // Create profiles as people fill them in. Typing a large headcount never allocates that many rows.
+  const [drafts, setDrafts] = useState(() => ({
+    individual:
+      initial?.mode === 'individual' ? Object.fromEntries(initial.members.map((m, i) => [i, m])) : {},
+    shared: initial?.mode === 'shared' ? initial.members[0] : blankProfile(true),
+  }))
+  const shared = t.mode === 'shared'
+  const profile = shared ? drafts.shared : (drafts.individual[index] ?? blankProfile(false))
+  const first = Math.max(0, Math.min(index - 3, t.count - 8))
   function patch(obj) {
-    set((s) => ({ ...s, ...obj }))
+    set((old) => ({ ...old, ...obj }))
   }
   function memberPatch(obj) {
-    patch({ members: t.members.map((m, i) => (index === i ? { ...m, ...obj } : m)) })
+    const updated = { ...profile, ...obj }
+    setDrafts(
+      shared
+        ? { ...drafts, shared: updated }
+        : { ...drafts, individual: { ...drafts.individual, [index]: updated } },
+    )
   }
   function scrollTop() {
     form.current.closest('dialog').scrollTop = 0
   }
   function go(i) {
-    if (!form.current.reportValidity()) return
     select(i)
     scrollTop()
-  }
-  function modeChange(mode, count) {
-    const values = { mode, count }
-    cache.current[t.mode] = t.members
-    values.members =
-      mode === 'shared'
-        ? (cache.current.shared ?? [member('Your group')])
-        : Array.from(
-            { length: count },
-            (_, i) => cache.current.individual?.[i] ?? member(i ? 'Traveller ' + (i + 1) : 'You'),
-          )
-    patch(values)
   }
   function submit(e) {
     e.preventDefault()
     if (!prefs) {
+      if (!t.mode) {
+        setModeError(true)
+        return
+      }
       show(true)
-      select(0)
-      scrollTop()
+      go(0)
       return
     }
-    if (index < t.members.length - 1) {
+    if (!shared && index < t.count - 1) {
       go(index + 1)
       return
     }
+    const rows = []
+    if (shared) rows.push(profile)
+    else
+      for (let i = 0; i < t.count; i++) {
+        const draft = drafts.individual[i]
+        if (!draft?.name.trim()) {
+          go(i)
+          return
+        }
+        rows.push(draft)
+      }
     finish({
       ...t,
-      name: t.name.trim() || 'Winter getaway',
-      members: t.members.map((m, i) => ({ ...m, name: m.name.trim() || 'Traveller ' + (i + 1) })),
+      name: t.name.trim(),
+      members: rows.map((m) => ({
+        ...m,
+        name: m.name.trim(),
+        weather: m.weather || 'Any',
+        ratings: Object.fromEntries(interests.map((k) => [k, m.ratings[k] ?? 3])),
+      })),
     })
   }
   return (
@@ -218,6 +260,8 @@ export function Planner({ initial, finish, close }) {
               Trip name
               <input
                 value={t.name}
+                pattern=".*\S.*"
+                placeholder="Name your trip"
                 required
                 maxLength={48}
                 onChange={(e) => patch({ name: e.target.value })}
@@ -226,7 +270,10 @@ export function Planner({ initial, finish, close }) {
             <div className="fields">
               <label>
                 Leaving from
-                <select value={t.origin} onChange={(e) => patch({ origin: e.target.value })}>
+                <select required value={t.origin} onChange={(e) => patch({ origin: e.target.value })}>
+                  <option value="" disabled>
+                    Select city
+                  </option>
                   {Object.keys(origins)
                     .sort()
                     .map((c) => (
@@ -236,7 +283,10 @@ export function Planner({ initial, finish, close }) {
               </label>
               <label>
                 Travel month
-                <select value={t.month} onChange={(e) => patch({ month: e.target.value })}>
+                <select required value={t.month} onChange={(e) => patch({ month: e.target.value })}>
+                  <option value="" disabled>
+                    Select month
+                  </option>
                   {Object.entries(months).map(([k, m]) => (
                     <option key={k} value={k}>
                       {m}
@@ -246,14 +296,8 @@ export function Planner({ initial, finish, close }) {
               </label>
             </div>
             <div className="fields">
-              <Stepper
-                text="Travellers"
-                n={t.count}
-                min={1}
-                max={8}
-                change={(count) => modeChange(t.mode, count)}
-              />
-              <Stepper text="Days" n={t.days} min={2} max={10} change={(days) => patch({ days })} />
+              <Stepper text="Travellers" n={t.count} change={(count) => patch({ count })} />
+              <Stepper text="Days" n={t.days} change={(days) => patch({ days })} />
             </div>
             <label>
               Budget per person (₹) <span>including travel</span>
@@ -262,6 +306,7 @@ export function Planner({ initial, finish, close }) {
                 min="1000"
                 max="500000"
                 required
+                placeholder="Enter amount"
                 value={t.budget || ''}
                 onChange={(e) => patch({ budget: +e.target.value })}
               />
@@ -277,7 +322,10 @@ export function Planner({ initial, finish, close }) {
                     key={k}
                     type="button"
                     aria-pressed={t.mode === k}
-                    onClick={() => modeChange(k, t.count)}
+                    onClick={() => {
+                      patch({ mode: k })
+                      setModeError(false)
+                    }}
                   >
                     <Icon size={19} />
                     {title}
@@ -285,13 +333,23 @@ export function Planner({ initial, finish, close }) {
                   </button>
                 ))}
               </div>
+              {modeError && (
+                <p className="warning" role="alert">
+                  Choose Individually or Together to continue.
+                </p>
+              )}
             </div>
           </div>
         ) : (
           <>
+            {!shared && t.count > 8 && (
+              <p className="profile-position">
+                Traveller {index + 1} of {t.count}
+              </p>
+            )}
             {t.mode === 'individual' && (
               <div className="chips profiles">
-                {t.members.map((m, i) => (
+                {Array.from({ length: Math.min(8, t.count) }, (_, n) => first + n).map((i) => (
                   <button
                     type="button"
                     key={i}
@@ -299,13 +357,13 @@ export function Planner({ initial, finish, close }) {
                     aria-pressed={index === i}
                     onClick={() => go(i)}
                   >
-                    <b style={{ background: colors[i] }}>{i + 1}</b>
-                    {m.name || 'Traveller ' + (i + 1)}
+                    <b style={{ background: colors[i % colors.length] }}>{i + 1}</b>
+                    {drafts.individual[i]?.name || 'Traveller ' + (i + 1)}
                   </button>
                 ))}
               </div>
             )}
-            <Profile t={t} index={index} patch={memberPatch} />
+            <Profile t={t} person={profile} patch={memberPatch} />
           </>
         )}
       </div>
@@ -326,7 +384,11 @@ export function Planner({ initial, finish, close }) {
           {prefs ? 'Back' : 'Cancel'}
         </button>
         <button className="btn">
-          {!prefs ? 'Set preferences' : index < t.members.length - 1 ? 'Next traveller' : 'Find matches'}
+          {!prefs
+            ? 'Set preferences'
+            : !shared && index < t.count - 1
+              ? 'Next traveller'
+              : 'Find matches'}
           <ArrowRight size={17} />
         </button>
       </div>

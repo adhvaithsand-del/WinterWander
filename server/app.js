@@ -5,13 +5,18 @@ import { randomUUID } from 'node:crypto'
 import { writeFile, readFile, mkdir } from 'node:fs/promises'
 import { DynamoDBClient } from '@aws-sdk/client-dynamodb'
 import { DynamoDBDocumentClient, GetCommand, PutCommand } from '@aws-sdk/lib-dynamodb'
+import { places } from '../src/data.js'
 import { respond, tripSchema } from './mate.js'
 
 const table = process.env.TRIPS_TABLE
 const db = table ? DynamoDBDocumentClient.from(new DynamoDBClient({})) : null
 const dataDir = process.env.DATA_PATH || 'data'
 const question = z.object({
-  trip: tripSchema,
+  trip: tripSchema.nullable(),
+  context: z
+    .array(z.enum(places.map((p) => p.id)))
+    .max(14)
+    .default([]),
   question: z.string().trim().min(1).max(500),
   history: z.array(z.string().max(3000)).max(6).default([]),
 })
@@ -19,7 +24,7 @@ export const app = express()
 app.disable('x-powered-by')
 app.use(
   '/api',
-  express.json({ limit: '48kb' }),
+  express.json({ limit: '4mb' }),
   rateLimit({
     windowMs: 60000,
     limit: 60,
@@ -38,8 +43,8 @@ app.get('/api/health', (_, res) =>
 app.post('/api/mate', async (req, res) => {
   const input = question.safeParse(req.body)
   if (!input.success) return res.status(400).json({ error: 'Check your trip fields and question.' })
-  const { trip, question: q, history } = input.data
-  res.json(await respond(trip, q, history))
+  const { trip, question: q, history, context } = input.data
+  res.json(await respond(trip, q, history, context))
 })
 app.post('/api/share', async (req, res) => {
   const parsed = tripSchema.safeParse(req.body)

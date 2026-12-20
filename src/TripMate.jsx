@@ -1,56 +1,53 @@
-import React, { useState, useEffect, useRef } from 'react'
-import { Sparkles, Send, Undo2, ArrowRight, Link } from 'lucide-react'
+import { Snowman } from './Snowman'
+import React, { useState, useEffect, useRef, useMemo } from 'react'
+import { Send, Undo2, ArrowRight, Link } from 'lucide-react'
 import { rank } from './engine'
-import { byId } from './data'
+import { byId, photo, money } from './data'
 
 export function TripMate({ trip, open, close, commit, demo, recent, initial }) {
   const [log, set] = useState([])
   const [message, write] = useState(initial ?? '')
   const [busy, wait] = useState(false)
   const [engine, source] = useState('')
-  const first = useRef(trip ? rank(trip)[0] : null)
+  const results = useMemo(() => (trip ? rank(trip) : []), [trip])
+  const first = useRef(results[0])
   const logRef = useRef(),
     controller = useRef()
   useEffect(() => () => controller.current?.abort(), [])
   useEffect(() => {
-    if (logRef.current) logRef.current.scrollTop = logRef.current.scrollHeight
+    const panel = logRef.current
+    const last = panel?.lastElementChild
+    if (last)
+      panel.scrollTop =
+        last.scrollHeight > panel.clientHeight - 32
+          ? last.offsetTop - panel.offsetTop - 12
+          : panel.scrollHeight
   }, [log, busy])
-  if (!trip)
-    return (
-      <div className="pad how">
-        <span className="eyebrow">
-          <Sparkles size={18} />
-          TripMate
-        </span>
-        <h2>Let’s talk about your trip.</h2>
-        <p>
-          Choose a trip and I’ll help compare matches, explain compromises or try a different budget.
-        </p>
-        {recent && (
-          <a className="btn" href={'#trip/' + recent.id} onClick={close}>
-            Open {recent.name.slice(0, 18)} <ArrowRight size={16} />
-          </a>
-        )}
-        <button className="btn" onClick={() => open('plan')}>
-          Plan a trip <ArrowRight size={17} />
-        </button>
-        <button className="textbtn" style={{ marginTop: 22 }} onClick={demo}>
-          Try demo trip <ArrowRight size={15} />
-        </button>
-      </div>
-    )
-  const results = rank(trip),
-    a = results[0],
-    b = results[1]
-  const suggestions = [
-    'Why ' + a.name + '?',
-    'Compare ' + a.name + ' and ' + b.name,
-    'No temperatures below 10°C',
-    'Somewhere warmer',
-    'Budget ₹30,000 each',
-    'What compromise did we make?',
-    'Plan three days in ' + (byId(trip.chosen) ?? a).name,
-  ]
+  const [a, b] = results
+  const context = log.at(-1)?.picks ?? []
+  const options = trip
+    ? [
+        'Why ' + a.name + '?',
+        'Compare ' + a.name + ' and ' + b.name,
+        'Like Switzerland',
+        'No temperatures below 10°C',
+        'Somewhere warmer',
+        'Budget ₹30,000 each',
+        'What compromise did we make?',
+        'Plan three days in ' + (byId(trip.chosen) ?? a).name,
+      ]
+    : [
+        'Like Switzerland',
+        'Somewhere like Bali',
+        'Quiet beaches',
+        'Best for food',
+        'Like Paris',
+        'Snow and mountains',
+      ]
+  const recentSuggestions = log.at(-1)?.suggestions ?? []
+  const suggestions = recentSuggestions.length
+    ? [...recentSuggestions, 'Like Bali', 'Like Switzerland'].filter((q, i, arr) => arr.indexOf(q) === i)
+    : options
   async function send(q) {
     q = q.trim()
     if (!q || busy) return
@@ -62,14 +59,22 @@ export function TripMate({ trip, open, close, commit, demo, recent, initial }) {
       const res = await fetch('/api/mate', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ trip, question: q, history: log.slice(-6).map((x) => x.text) }),
+        body: JSON.stringify({
+          trip: trip ?? null,
+          question: q,
+          context,
+          history: log
+            .filter((x) => !x.undo)
+            .slice(-6)
+            .map((x) => x.text.slice(0, 3000)),
+        }),
         signal: controller.current.signal,
       })
       if (!res.ok) throw Error()
-      const { reply, next, source: mode } = await res.json()
+      const { reply, next, source: mode, picks, suggestions } = await res.json()
       if (next) commit(next)
       source(mode)
-      set((old) => [...old, { text: reply, before: next ? trip : null }])
+      set((old) => [...old, { text: reply, before: next ? trip : null, picks, suggestions }])
     } catch (e) {
       if (e.name !== 'AbortError')
         set((old) => [
@@ -84,26 +89,51 @@ export function TripMate({ trip, open, close, commit, demo, recent, initial }) {
     <div className="chat">
       <div className="chat-head">
         <h3>
-          <Sparkles size={23} /> TripMate
+          <Snowman size={34} /> TripMate
         </h3>
         <p>
-          {trip.name} {engine && ' · ' + engine}
+          {trip?.name ?? 'Explore India'} {engine === 'Amazon Bedrock' && ' · ' + engine}
         </p>
       </div>
       <div className="messages" ref={logRef} aria-live="polite">
         <p>
-          {first.current.name} leads at {first.current.score}/100. I can explain the trade-offs or try a
-          change for your group.
+          {trip
+            ? first.current.name +
+              ' leads at ' +
+              first.current.score +
+              '/100. Ask about a trade-off, try a new budget or find an Indian alternative to a place abroad.'
+            : 'Where would you love to go? Name a place anywhere in the world and I’ll find a similar winter getaway in India.'}
         </p>
         {log.map((x, i) => (
           <div className={x.user ? 'user' : ''} key={i}>
             <p>{x.text}</p>
+            {!!x.picks?.length && (
+              <div className="chat-picks">
+                {x.picks.map((id) => {
+                  const place = results.find((p) => p.id === id) ?? byId(id)
+                  return (
+                    <button key={id} onClick={() => open('place', id)}>
+                      <img src={photo(id)} alt="" />
+                      <span>
+                        <b>{place.name}</b>
+                        <small>
+                          {trip
+                            ? money(place.cost) + ' each · ' + place.score + '/100'
+                            : money(place.daily) + ' per day'}
+                        </small>
+                      </span>
+                      <ArrowRight size={15} />
+                    </button>
+                  )
+                })}
+              </div>
+            )}
             {x.before && i === log.length - 1 && (
               <button
                 className="textbtn"
                 onClick={() => {
                   commit(x.before)
-                  set([...log, { text: 'Your previous preferences and rankings are back.' }])
+                  set([...log, { undo: true, text: 'Your previous preferences and rankings are back.' }])
                 }}
               >
                 <Undo2 size={15} />
@@ -132,16 +162,33 @@ export function TripMate({ trip, open, close, commit, demo, recent, initial }) {
             value={message}
             maxLength={500}
             onChange={(e) => write(e.target.value)}
-            placeholder="Ask about your trip…"
+            placeholder={trip ? 'Ask about your trip…' : 'Try “Something like the Maldives”'}
             aria-label="Ask TripMate"
           />
           <button disabled={busy || !message.trim()} className="circle" aria-label="Send">
             <Send size={18} />
           </button>
         </form>
-        <button className="textbtn" onClick={close}>
-          View rankings <ArrowRight size={15} />
-        </button>
+        {trip ? (
+          <button className="textbtn" onClick={close}>
+            View rankings <ArrowRight size={15} />
+          </button>
+        ) : (
+          <div className="row">
+            <button className="textbtn" onClick={() => open('plan')}>
+              Plan a trip <ArrowRight size={15} />
+            </button>
+            {recent ? (
+              <a className="textbtn" href={'#trip/' + recent.id} onClick={close}>
+                Resume trip
+              </a>
+            ) : (
+              <button className="textbtn" onClick={demo}>
+                Try demo trip
+              </button>
+            )}
+          </div>
+        )}
       </div>
     </div>
   )

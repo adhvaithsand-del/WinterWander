@@ -1,6 +1,7 @@
+import { discover } from './discovery.js'
 import { BedrockRuntimeClient, ConverseCommand } from '@aws-sdk/client-bedrock-runtime'
 import { z } from 'zod'
-import { interests, money, places, months, origins } from '../src/data.js'
+import { interests, money, places, months, origins, dayLabel } from '../src/data.js'
 import { rank, conflicts, itinerary } from '../src/engine.js'
 
 const int = (low, high) => z.number().int().min(low).max(high)
@@ -9,7 +10,7 @@ const traveller = z.object({
   weather: z.enum(['Any', 'Cold', 'Mild', 'Warm']),
   minTemp: int(-20, 35).nullable(),
   budget: int(1000, 500000).nullable(),
-  hours: int(1, 24),
+  hours: int(1, 24).nullable(),
   senior: z.boolean(),
   kids: z.boolean(),
   accessible: z.boolean(),
@@ -23,18 +24,18 @@ export const tripSchema = z
     name: z.string().trim().min(1).max(48),
     origin: z.enum(Object.keys(origins)),
     month: z.enum(Object.keys(months)),
-    days: int(2, 10),
+    days: z.int().positive(),
     budget: int(1000, 500000),
-    count: int(1, 8),
+    count: z.int().positive(),
     mode: z.enum(['individual', 'shared']),
     chosen: destination.nullable(),
-    members: z.array(traveller).min(1).max(8),
+    members: z.array(traveller).min(1),
   })
   .refine((t) => t.members.length === (t.mode === 'shared' ? 1 : t.count))
 
 const change = z
   .object({
-    who: int(0, 7).optional(),
+    who: z.int().nonnegative().optional(),
     budget: int(1000, 500000).optional(),
     minTemp: int(-20, 35).nullable().optional(),
     weather: z.enum(['Warm', 'Mild', 'Cold', 'Any']).optional(),
@@ -69,7 +70,10 @@ function parseChange(q, t) {
   const temp = q.match(
     /(?:below|under|minimum|at least|colder than|above|no less than|floor|minimum of)\s*(?:of |to |is )?(-?\d{1,2})(?!\d)/,
   )
-  if (temp && !/budget|₹|hours/.test(q)) c.minTemp = Number(temp[1])
+  const trailing = q.match(
+    /(-?\d{1,2})\s*(?:°c?|degrees?(?: celsius)?|c)?\s*(?:minimum|min\b|or above|or warmer)/,
+  )
+  if ((temp || trailing) && !/budget|₹|hours/.test(q)) c.minTemp = Number((temp ?? trailing)[1])
   if (/remove (the )?(temperature|minimum)|no minimum/.test(q)) c.minTemp = null
   const time = q.match(/(\d+)\s*(?:hours|hrs)/)
   if (time && /travel|journey|at most|max|limit|under/.test(q)) c.hours = Number(time[1])
@@ -187,8 +191,10 @@ async function bedrock(t, results, question, history) {
   const text = response.output.message.content.find((m) => m.text)?.text
   return answerSchema.parse(JSON.parse(text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1)))
 }
-export async function respond(t, question, history = []) {
-  const list = rank(t)
+export async function respond(t, question, history = [], context = []) {
+  const list = t ? rank(t) : []
+  const find = discover(t, list, question, history, context)
+  if (find) return { source: 'Destination guide', ...find }
   if (process.env.BEDROCK_MODEL_ID) {
     try {
       const out = await bedrock(t, list, question, history)
@@ -202,7 +208,38 @@ export async function respond(t, question, history = []) {
       console.warn('Bedrock unavailable, using trip rules.', err.name)
     }
   }
-  return { source: 'Local trip rules', ...local(t, list, question) }
+  const result = local(t, list, question)
+  if (!result.next && !result.picks) {
+    const picks = list
+      .filter((p) => question.toLowerCase().includes(p.id))
+      .sort((a, b) => question.toLowerCase().indexOf(a.id) - question.toLowerCase().indexOf(b.id))
+    result.picks = picks.map((p) => p.id)
+  }
+  if (!result.next && history.includes(result.reply) && !result.suggestions) {
+    const p = list.find((p) => result.picks?.includes(p.id)) ?? list[0]
+    const alt = list.filter((d) => d.id !== p.id).sort((a, b) => b.worst - a.worst)[0]
+    result.reply =
+      'Another angle on ' +
+      p.name +
+      ' is the lowest fit. ' +
+      p.weak.name +
+      ' scores ' +
+      p.worst +
+      '/100 here and ' +
+      alt.fits[p.fits.indexOf(p.weak)].score +
+      '/100 in ' +
+      alt.name +
+      '. ' +
+      alt.name +
+      ' costs about ' +
+      money(alt.cost) +
+      ' each and takes ' +
+      alt.hours +
+      'h to reach.'
+    result.picks = [p.id, alt.id]
+    result.suggestions = ['Compare them', 'Which is warmer?']
+  }
+  return { source: 'Local trip rules', ...result }
 }
 function local(t, list, question) {
   const q = question.trim().toLowerCase().replaceAll('’', "'")
@@ -224,7 +261,7 @@ function local(t, list, question) {
   const answer = (reply) => ({ reply })
   const target = targetIndex(q, t)
   const topic = interests.find((i) => q.includes(i.toLowerCase()))
-  if (target >= 0 && /^(what (does|is|are)|how |does |show |tell )/.test(q)) {
+  if (target >= 0 && /^(what (does|is|are|would)|how |does |would |show |tell )/.test(q)) {
     const m = t.members[target],
       f = a.fits[target]
     const prefs = Object.entries(m.ratings)
@@ -235,8 +272,8 @@ function local(t, list, question) {
         ' · ' +
         money(m.budget ?? t.budget) +
         ' · ' +
-        m.hours +
-        'h max · ' +
+        (m.hours ? m.hours + 'h max' : 'Flexible journey') +
+        ' · ' +
         m.weather +
         ' weather' +
         (m.minTemp === null ? '' : ' · minimum ' + m.minTemp + '°C') +
@@ -259,20 +296,27 @@ function local(t, list, question) {
       topic + ' ratings\n' + t.members.map((m) => m.name + ' · ' + m.ratings[topic] + '/5').join('\n'),
     )
   if (/itinerary|plan |schedule|\bdays? in |what to do/.test(q)) {
-    const word = q.match(/\b(two|three|four|five|six|seven|eight|nine|ten|\d{1,2})\b/)?.[1]
-    const days = word
-      ? Math.min(
-          10,
-          Math.max(
-            2,
-            Number(word) ||
-              'zero one two three four five six seven eight nine ten'.split(' ').indexOf(word),
-          ),
-        )
-      : t.days
-    return answer(
-      days + ' relaxed days in ' + a.name + '\n\n' + itinerary(a, days).join('\n') + '\n\n' + a.caution,
-    )
+    const word = q.match(
+      /\b(one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|\d+)(?:\s+relaxed)?[\s-]+days?\b/,
+    )?.[1]
+    const days = !word
+      ? t.days
+      : /^\d+$/.test(word)
+        ? Number(word)
+        : 'zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty'
+            .split(' ')
+            .indexOf(word)
+    if (!Number.isSafeInteger(days) || days < 1)
+      return answer('Please enter a positive whole number of days.')
+    const offset = Number(q.match(/from day (\d+)/)?.[1] ?? 1) - 1
+    if (offset < 0 || offset >= days) return answer('Choose a starting day between 1 and ' + days + '.')
+    const chunk = itinerary(a, days, offset, 20)
+    const next = offset + chunk.length
+    return {
+      reply: dayLabel(days) + ' in ' + a.name + '\n\n' + chunk.join('\n') + '\n\n' + a.caution,
+      suggestions:
+        next < days ? ['Plan ' + days + ' days in ' + a.name + ' from day ' + (next + 1)] : [],
+    }
   }
   if (names.length > 1 || /compar|versus|\bvs\b/.test(q)) {
     const best = a.worst > b.worst ? a : b
@@ -384,8 +428,8 @@ function local(t, list, question) {
         ' in ' +
         months[t.month] +
         ' for ' +
-        t.days +
-        ' days at ' +
+        dayLabel(t.days) +
+        ' at ' +
         money(t.budget) +
         ' each.\n\n' +
         (chosen ? 'Your pick is ' + chosen.name + '.' : 'Your leader is ' + fmt(list[0]) + '.') +

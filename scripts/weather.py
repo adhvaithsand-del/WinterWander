@@ -9,8 +9,11 @@ STATIONS = {
 }
 YEARS = range(2022, 2025)
 MONTHS = ['12', '01', '02']
+def station_id(station):
+    return station if len(station) == 11 else station + '99999'
+
 def read_year(station, year):
-    url = f"https://noaa-gsod-pds.s3.amazonaws.com/{year}/{station}99999.csv"
+    url = f"https://noaa-gsod-pds.s3.amazonaws.com/{year}/{station_id(station)}.csv"
     data = subprocess.run(["curl","--max-time","30","--retry","1","-fsSL",url],capture_output=True,text=True)
     if data.returncode: print('Missing', url)
     return list(csv.DictReader(data.stdout.splitlines())) if not data.returncode else []
@@ -18,7 +21,7 @@ def read_year(station, year):
 def summary(item):
     place, station = item
     rows = [row for year in YEARS for row in read_year(station, year)]
-    result = {'station':station+'99999'}
+    result = {'station':station_id(station)}
     for month in MONTHS:
         days = [row for row in rows if row['DATE'][5:7]==month]
         def readings(key):

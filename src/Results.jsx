@@ -1,3 +1,4 @@
+import { Snowman } from './Snowman'
 import React, { useState } from 'react'
 import { motion } from 'motion/react'
 import {
@@ -11,13 +12,12 @@ import {
   MapPin,
   SlidersHorizontal,
   Scale,
-  Sparkles,
   CircleHelp,
   TriangleAlert,
   Share2,
   Snowflake,
 } from 'lucide-react'
-import { photo, months, colors, money, byId } from './data'
+import { photo, months, colors, money, byId, dayLabel } from './data'
 import { rank, config, conflicts } from './engine'
 
 const labels = {
@@ -56,9 +56,8 @@ export function ScoreGuide() {
         Shared profiles use one fit for everyone.
       </p>
       <p className="fine">
-        Estimates combine curated destination ratings, distance, transfer time and daily costs. Climate
-        uses NOAA observations on Amazon S3 (2022–24) where available and seasonal estimates elsewhere.
-        Scores are planning aids, not guarantees.
+        Estimates combine curated destination ratings, distance, transfer time and daily costs. Weather
+        estimates reflect typical winter conditions. Check the forecast before travelling.
       </p>
     </div>
   )
@@ -93,7 +92,7 @@ export function Breakdown({ p, trip, open }) {
       <h4>Individual fit</h4>
       {p.fits.map((f, i) => (
         <div className="fit" key={i}>
-          <Bar label={f.name} color={colors[i]} value={f.score} max={100} />
+          <Bar label={f.name} color={colors[i % colors.length]} value={f.score} max={100} />
           <p>
             {f.score < config.redFlag && <strong>Low fit · </strong>}
             {f.drawbacks.length
@@ -212,9 +211,17 @@ function Conflict({ trip, top, open }) {
               <small>Divided</small>
             )}
           </div>
-          {trip.members.map((m, i) => (
-            <Bar label={m.name} key={i} color={colors[i]} value={item.values[i]} max={5} />
-          ))}
+          <div className="conflict-bars">
+            {trip.members.map((m, i) => (
+              <Bar
+                label={m.name}
+                key={i}
+                color={colors[i % colors.length]}
+                value={item.values[i]}
+                max={5}
+              />
+            ))}
+          </div>
           {['Weather', 'Budget', 'Travel time'].includes(k) && (
             <p className="fine">
               1–5 from{' '}
@@ -231,7 +238,7 @@ function Conflict({ trip, top, open }) {
             className="textbtn"
             onClick={() => open('mate', 'What compromise did we make on ' + k.toLowerCase() + '?')}
           >
-            <Sparkles size={16} />
+            <Snowman size={23} />
             Ask TripMate about this
           </button>
         </>
@@ -273,7 +280,7 @@ export function Results({ trip, open, Save, saved, toggle }) {
             </span>
             <span>
               <CalendarDays />
-              {months[trip.month]} · {trip.days} days
+              {months[trip.month]} · {dayLabel(trip.days)}
             </span>
             <span>
               <Users />
@@ -366,12 +373,12 @@ export function Results({ trip, open, Save, saved, toggle }) {
           ))}
           <p className="fine">
             Per-person planning estimates include return travel and daily expenses. Journey times are
-            one-way. See each match for climate sources.
+            one-way.
           </p>
         </div>
       </div>
       <button className="btn float" onClick={() => open('mate')}>
-        <Sparkles size={18} />
+        <Snowman size={26} />
         TripMate
       </button>
     </section>

@@ -1,3 +1,4 @@
+import { Snowman } from './Snowman'
 import React, { useEffect, useState, useRef } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
@@ -7,7 +8,6 @@ import {
   ChevronLeft,
   ChevronRight,
   MapPin,
-  Sparkles,
   Play,
   Menu,
   X,
@@ -18,11 +18,10 @@ import {
   Compass,
   Scale,
   CalendarDays,
-  Database,
   CloudSun,
 } from 'lucide-react'
 import { MotionConfig } from 'motion/react'
-import { byId, photo, places, startTrip, months, money } from './data'
+import { byId, photo, places, startTrip, months, money, dayLabel } from './data'
 import { rank, forecast, itinerary } from './engine'
 import { Planner } from './Planner'
 import { Results, Breakdown, ScoreGuide } from './Results'
@@ -77,7 +76,7 @@ function Header({ page, open, home }) {
             <Heart fill={page === 'saved' ? 'currentColor' : 'none'} size={21} />
           </a>
           <button className="mate glass" onClick={() => open('mate')}>
-            <Sparkles size={18} />
+            <Snowman size={26} />
             <span>TripMate</span>
           </button>
           <button aria-label="Open navigation" className="mobile icon" onClick={() => showMenu(!menu)}>
@@ -285,7 +284,7 @@ function Trips({ trips, open, demo }) {
                     </small>
                     <h3>{t.name}</h3>
                     <span>
-                      {t.origin} · {months[t.month]} · {t.days} days · {t.count} travelling
+                      {t.origin} · {months[t.month]} · {dayLabel(t.days)} · {t.count} travelling
                     </span>
                   </div>
                 </a>
@@ -343,6 +342,34 @@ function Dialog({ close, title, style = '', children }) {
     </dialog>
   )
 }
+function DailyPlan({ p, days }) {
+  const [offset, setOffset] = useState(0)
+  const size = 20
+  return (
+    <div className="itinerary">
+      <h3>
+        {dayLabel(days)} in {p.name}
+      </h3>
+      {itinerary(p, days, offset, size).map((line) => (
+        <p key={line}>{line}</p>
+      ))}
+      {days > size && (
+        <div className="row plan-pages">
+          <button className="textbtn" disabled={!offset} onClick={() => move(-1)}>
+            Previous days
+          </button>
+          <button className="textbtn" disabled={offset + size >= days} onClick={() => move(1)}>
+            Next days
+          </button>
+        </div>
+      )}
+    </div>
+  )
+  function move(direction) {
+    setOffset(offset + direction * size)
+    document.querySelector('.itinerary').scrollIntoView({ block: 'start' })
+  }
+}
 function Details({ id, open, trip, commit, saved, toggle }) {
   const p = trip ? rank(trip).find((p) => p.id === id) : { ...byId(id), ...forecast(byId(id), '12') }
   const chosen = trip?.chosen === id
@@ -384,43 +411,12 @@ function Details({ id, open, trip, commit, saved, toggle }) {
             <p>{p.caution}</p>
           </>
         )}
-        {p.days ? (
-          <div className="climate">
-            <Database size={20} />
-            <div>
-              <b>NOAA via Amazon S3</b>
-              <p>
-                {p.days} historical days · {months[trip?.month ?? '12']} · 2022–24
-              </p>
-              <p>
-                Average low {p.low}°C · Average high {p.high}°C
-              </p>
-              <a
-                target="_blank"
-                rel="noreferrer"
-                href={'https://noaa-gsod-pds.s3.amazonaws.com/2022/' + p.station + '.csv'}
-              >
-                2022 station data (CSV) <ArrowUpRight size={13} />
-              </a>
-            </div>
-          </div>
-        ) : (
-          <p className="fine">Estimated winter temperatures. Local observations are limited.</p>
-        )}
         <p className="fine">
-          Costs are planning estimates{trip ? ' including travel' : ' before travel'}. Check current
-          prices, weather and accessibility before booking.
+          Temperatures are seasonal averages or estimates. Costs are estimates
+          {trip ? ' including travel' : ' before travel'}. Check current prices, weather and
+          accessibility before booking.
         </p>
-        {chosen && (
-          <div className="itinerary">
-            <h3>
-              {trip.days} days in {p.name}
-            </h3>
-            {itinerary(p, trip.days).map((s) => (
-              <p key={s}>{s}</p>
-            ))}
-          </div>
-        )}
+        {chosen && <DailyPlan p={p} days={trip.days} />}
       </div>
       <div className="modal-actions">
         {chosen ? (
@@ -429,7 +425,7 @@ function Details({ id, open, trip, commit, saved, toggle }) {
               Undo choice
             </button>
             <button className="btn" onClick={() => open('mate')}>
-              <Sparkles size={17} />
+              <Snowman size={25} />
               Ask TripMate
             </button>
           </>
@@ -583,7 +579,6 @@ function App() {
       <footer>
         <div className="wrap">
           <Brand />
-          <span>Winter climate data from NOAA via Amazon S3</span>
           <button onClick={() => open('how')}>How it works</button>
         </div>
       </footer>

@@ -98,3 +98,72 @@ test('A question about a traveller is read-only', async () => {
   assert.match(res.reply, /Snow 1\/5/)
   assert.match((await ask('Who likes snow?')).reply, /Rahul · 5\/5/)
 })
+
+test('The planner starts blank and demo data stays separate', () => {
+  const t = startTrip()
+  for (const field of ['name', 'origin', 'month', 'days', 'count', 'budget', 'mode'])
+    assert.equal(t[field], '')
+  assert.deepEqual(t.members, [])
+  assert.equal(sample().members.length, 5)
+})
+test('No artificial duration or party size ceilings on profiles, sharing or chat', async () => {
+  const long = {
+    ...sample(),
+    days: 25,
+    count: 12,
+    members: Array.from({ length: 12 }, (_, i) => member('Guest ' + (i + 1), {}, { hours: null })),
+  }
+  assert.ok(tripSchema.safeParse(long).success)
+  assert.ok(
+    tripSchema.safeParse({ ...long, mode: 'shared', count: 900, days: 365, members: [member('Group')] })
+      .success,
+  )
+  assert.ok(tripSchema.safeParse({ ...long, days: 1 }).success)
+  assert.equal(tripSchema.safeParse({ ...long, days: 0 }).success, false)
+  const update = await respond(long, 'Guest 12 wants a 10°C minimum')
+  assert.equal(update.next.members[11].minTemp, 10)
+  assert.equal(update.next.members[0].minTemp, null)
+  const first = await respond(long, 'Plan 25 days in Goa')
+  assert.match(first.reply, /Day 20 /)
+  const last = await respond(long, first.suggestions[0])
+  assert.match(last.reply, /Day 25 /)
+  assert.doesNotMatch(last.reply, /Day 1 /)
+  const one = await ask('Plan one day in Udaipur')
+  assert.match(one.reply, /Day 1 /)
+  assert.doesNotMatch(one.reply, /Day 2 /)
+})
+test('International comparisons return Indian places with seasonal context and preserve preferences', async () => {
+  const t = sample()
+  const swiss = await respond(t, 'We love Switzerland. Where can we find something like that?')
+  assert.ok(swiss.picks.includes('manali'))
+  assert.equal(swiss.next, undefined)
+  assert.match(swiss.reply, /2°C in December/)
+  const beach = await respond(null, 'Bali in January')
+  assert.match(beach.reply, /28°C in January/)
+  assert.ok(beach.picks.includes('goa'))
+  const price = await respond(null, 'Which is cheaper?', ['Bali in January', beach.reply], beach.picks)
+  assert.match(price.reply, /cheaper than/)
+  assert.deepEqual(price.picks.slice().sort(), beach.picks.slice().sort())
+  for (const q of [
+    'Like the Maldives',
+    'Any international options?',
+    'Venice or Paris',
+    'New York',
+    'Can we travel abroad?',
+  ]) {
+    const reply = await respond(t, q)
+    assert.ok(reply.picks.length >= 2 && reply.picks.every(byId))
+    assert.equal(reply.next, undefined)
+  }
+})
+test('TripMate reads the last pair and varies answers by intent', async () => {
+  const t = sample()
+  const warm = await respond(t, 'Which is warmer?', [], ['manali', 'goa'])
+  assert.match(warm.reply, /Goa averages/)
+  assert.equal(warm.next, undefined)
+  const info = await respond(t, 'What would Grandma think of Manali?')
+  assert.match(info.reply, /43\/100/)
+  assert.match(info.reply, /limited step-free access/)
+  assert.match((await respond(t, 'How much is Udaipur?')).reply, /₹83,000/)
+  assert.equal((await respond(t, 'Where is warmer?')).next, undefined)
+})
