@@ -1,0 +1,134 @@
+1
+00:00:00,650 --> 00:00:02,350
+One family. Four days off.
+
+2
+00:00:02,370 --> 00:00:05,856
+Rahul wants snow, but Grandma would rather
+stay warm.
+
+3
+00:00:05,876 --> 00:00:07,643
+Where can they go together?
+
+4
+00:00:08,473 --> 00:00:10,738
+WinterWander helps the whole group decide.
+
+5
+00:00:10,758 --> 00:00:13,350
+Start with a shared budget and a departure
+city,
+
+6
+00:00:13,370 --> 00:00:16,016
+then choose one profile or let everyone
+weigh in.
+
+7
+00:00:16,846 --> 00:00:20,642
+Let's try a family of five, travelling from
+Delhi in December.
+
+8
+00:00:21,472 --> 00:00:25,333
+Look at the split on snow. Rahul gives it
+five out of five.
+
+9
+00:00:25,353 --> 00:00:27,503
+Dad and Grandma give it just one.
+
+10
+00:00:28,333 --> 00:00:32,751
+You can see what else matters to each
+person. Rahul loves adventure.
+
+11
+00:00:32,771 --> 00:00:35,688
+Grandma needs easy access and a gentler
+pace.
+
+12
+00:00:36,518 --> 00:00:38,844
+The Group Happiness Score gives twenty
+percent
+
+13
+00:00:38,864 --> 00:00:41,240
+of the weight to the least satisfied
+traveller.
+
+14
+00:00:41,260 --> 00:00:43,586
+A score below fifty triggers an extra
+penalty.
+
+15
+00:00:44,416 --> 00:00:47,267
+That's why Rishikesh is such a good
+compromise.
+
+16
+00:00:47,287 --> 00:00:51,483
+Even Rahul scores 77, thanks to the
+mountains and outdoor activities.
+
+17
+00:00:52,313 --> 00:00:53,884
+But there's one more thing.
+
+18
+00:00:53,904 --> 00:00:57,950
+Dad doesn't want temperatures below ten
+degrees. Let's tell TripMate.
+
+19
+00:00:58,780 --> 00:01:02,472
+The rankings change immediately. Udaipur
+moves up to first.
+
+20
+00:01:02,492 --> 00:01:06,750
+Rishikesh drops to fourth because its
+expected low is seven degrees.
+
+21
+00:01:07,580 --> 00:01:11,835
+Let's check Udaipur. Four days cost about
+₹16,600 each.
+
+22
+00:01:11,855 --> 00:01:15,876
+It's within budget, but Rahul still misses
+the snow.
+
+23
+00:01:16,706 --> 00:01:20,345
+That 10°C low comes from 91 days of
+December observations.
+
+24
+00:01:20,365 --> 00:01:23,436
+WinterWander uses historical weather
+records from
+
+25
+00:01:23,456 --> 00:01:26,780
+Amazon S3, and labels estimates when data
+is missing.
+
+26
+00:01:27,610 --> 00:01:30,174
+The family can now choose Udaipur, review a
+
+27
+00:01:30,194 --> 00:01:33,298
+relaxed four-day plan, and share a copy of
+the trip.
+
+28
+00:01:34,128 --> 00:01:37,759
+That's WinterWander. Find the winter trip
+everyone can agree on.
+

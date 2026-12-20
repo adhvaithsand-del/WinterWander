@@ -1,0 +1,40 @@
+{
+  "name": "winterwander",
+  "version": "1.0.0",
+  "description": "Group-consensus winter travel planner for Indian destinations",
+  "scripts": {
+    "test": "node --test",
+    "dev": "node server/index.js --dev",
+    "start": "node server/index.js",
+    "build": "vite build",
+    "package:aws": "npm run build && node scripts/package.mjs && node scripts/check-lambda.mjs"
+  },
+  "keywords": [],
+  "author": "",
+  "type": "module",
+  "private": true,
+  "dependencies": {
+    "@aws-sdk/client-bedrock-runtime": "^3.1194.0",
+    "@aws-sdk/client-dynamodb": "^3.1194.0",
+    "@aws-sdk/lib-dynamodb": "^3.1194.0",
+    "@fontsource-variable/dm-sans": "^5.3.1",
+    "@fontsource-variable/newsreader": "^5.3.1",
+    "express": "^5.3.0",
+    "express-rate-limit": "^8.7.6",
+    "lucide-react": "^1.94.0",
+    "motion": "^15.0.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "serverless-http": "^4.0.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^6.3.1",
+    "esbuild": "^0.28.2",
+    "prettier": "^3.10.3",
+    "vite": "^8.4.4"
+  },
+  "engines": {
+    "node": ">=22.12.0"
+  }
+}

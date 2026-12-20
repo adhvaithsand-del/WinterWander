@@ -1,0 +1,173 @@
+{
+  "manali": {
+    "station": "42065099999"
+  },
+  "gulmarg": {
+    "station": "42026099999"
+  },
+  "shimla": {
+    "station": "42083099999",
+    "12": {
+      "mean": 11,
+      "days": 77,
+      "low": 6,
+      "high": 16
+    },
+    "01": {
+      "mean": 8,
+      "days": 75,
+      "low": 4,
+      "high": 13
+    },
+    "02": {
+      "mean": 10,
+      "days": 81,
+      "low": 5,
+      "high": 15
+    }
+  },
+  "jaipur": {
+    "station": "42348099999",
+    "12": {
+      "mean": 17,
+      "days": 93,
+      "low": 11,
+      "high": 25
+    },
+    "01": {
+      "mean": 14,
+      "days": 93,
+      "low": 8,
+      "high": 22
+    },
+    "02": {
+      "mean": 20,
+      "days": 85,
+      "low": 13,
+      "high": 27
+    }
+  },
+  "udaipur": {
+    "station": "42542099999",
+    "12": {
+      "mean": 18,
+      "days": 91,
+      "low": 10,
+      "high": 25
+    },
+    "01": {
+      "mean": 16,
+      "days": 93,
+      "low": 8,
+      "high": 24
+    },
+    "02": {
+      "mean": 21,
+      "days": 85,
+      "low": 11,
+      "high": 29
+    }
+  },
+  "goa": {
+    "station": "43192099999",
+    "12": {
+      "mean": 27,
+      "days": 91,
+      "low": 22,
+      "high": 33
+    },
+    "01": {
+      "mean": 26,
+      "days": 92,
+      "low": 20,
+      "high": 31
+    },
+    "02": {
+      "mean": 28,
+      "days": 84,
+      "low": 21,
+      "high": 32
+    }
+  },
+  "jaisalmer": {
+    "station": "42328099999",
+    "12": {
+      "mean": 17,
+      "days": 90,
+      "low": 10,
+      "high": 26
+    },
+    "01": {
+      "mean": 15,
+      "days": 93,
+      "low": 8,
+      "high": 23
+    },
+    "02": {
+      "mean": 21,
+      "days": 85,
+      "low": 13,
+      "high": 30
+    }
+  },
+  "darjeeling": {
+    "station": "42295099999",
+    "01": {
+      "mean": 8,
+      "days": 31,
+      "low": 4,
+      "high": 10
+    },
+    "02": {
+      "mean": 7,
+      "days": 28,
+      "low": 3,
+      "high": 9
+    }
+  },
+  "ooty": {
+    "station": "43317099999"
+  },
+  "pondicherry": {
+    "station": "43331099999",
+    "12": {
+      "mean": 26,
+      "days": 90,
+      "low": 23,
+      "high": 30
+    },
+    "01": {
+      "mean": 26,
+      "days": 93,
+      "low": 22,
+      "high": 31
+    },
+    "02": {
+      "mean": 27,
+      "days": 85,
+      "low": 22,
+      "high": 32
+    }
+  },
+  "alleppey": {
+    "station": "43352099999",
+    "12": {
+      "mean": 30,
+      "days": 56,
+      "low": 24,
+      "high": 34
+    },
+    "01": {
+      "mean": 30,
+      "days": 86,
+      "low": 24,
+      "high": 35
+    },
+    "02": {
+      "mean": 31,
+      "days": 78,
+      "low": 25,
+      "high": 35
+    }
+  }
+}
